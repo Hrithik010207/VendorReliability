@@ -1,4 +1,3 @@
-```markdown
 # 🏢 VendorIQ — Vendor Reliability Intelligence & Procurement Risk Management Platform
 
 <p align="center">
@@ -38,6 +37,133 @@
 - [License](#-license)
 
 ---
+
+## 📖 Overview
+
+**VendorIQ** is a centralized procurement risk management and vendor intelligence solution engineered using **Angular** and **FastAPI**. It empowers procurement departments, operations teams, and executive management to eliminate supply chain opacity through real-time operational metrics, automated order lifecycles, and risk modeling.
+
+The platform provides an end-to-end framework for vendor onboarding, purchase order orchestration, contract renewal management, threaded vendor-buyer messaging, and multi-channel proactive alerting.
+
+---
+
+## 🏭 Target Industries
+
+- **Manufacturing & Industrial Goods**: Prevent production shutdowns through real-time delivery reliability and raw material tracking.
+- **Retail & E-Commerce**: Manage catalog procurement, supplier SLA compliance, and stock replenishment pipelines.
+- **Logistics & Transportation**: Benchmark carrier on-time transit performance, turnaround latency, and contract compliance.
+- **Healthcare & Pharmaceuticals**: Monitor strict regulatory certifications, medical supply continuity, and vendor audit logs.
+- **Construction & Infrastructure**: Coordinate multi-tiered equipment suppliers, subcontractor deliverables, and project-based POs.
+- **Enterprise Procurement**: Unify decentralized procurement desks, streamline approvals, and eliminate rogue spend.
+
+---
+
+## 🏛️ System Architecture
+
+VendorIQ is architected as a modular, decoupled system separating presentation, API routing, domain microservices, asynchronous task execution, and multi-tiered data storage.
+
+```mermaid
+flowchart TB
+    %% STYLING
+    classDef client fill:#f0f4f8,stroke:#1d3557,stroke-width:2px,color:#0b132b;
+    classDef gateway fill:#e0fbfc,stroke:#3d5a80,stroke-width:2px,color:#293241;
+    classDef service fill:#eef8ea,stroke:#2b9348,stroke-width:2px,color:#004b23;
+    classDef storage fill:#fff1e6,stroke:#e07a5f,stroke-width:2px,color:#3d405b;
+    classDef external fill:#ede0d4,stroke:#7f5539,stroke-width:2px,color:#3f2e21;
+    classDef infra fill:#f8edeb,stroke:#d90429,stroke-width:2px,color:#590d22;
+
+    %% USERS
+    subgraph USERS ["👥 User Personas & Roles"]
+        direction LR
+        U1["Administrator"]
+        U2["Procurement Manager"]
+        U3["Supply Chain Manager"]
+        U4["Finance Officer"]
+        U5["Vendor"]
+        U6["Auditor"]
+    end
+
+    %% FRONTEND
+    subgraph FRONTEND ["🖥️ Presentation Layer (Angular 17+ SPA)"]
+        direction TB
+        F1["Analytics & Executive Dashboards"]
+        F2["Vendor Management Workspace"]
+        F3["Procurement & Purchase Orders (PO)"]
+        F4["Contracts & Compliance Monitoring"]
+        F5["Vendor Performance & Scorecard"]
+        F6["Communication & Document Hub"]
+        F7["Notifications & Alerts Center"]
+    end
+
+    %% API GATEWAY
+    subgraph GATEWAY ["🚪 API Gateway & Edge Security (Nginx)"]
+        GW["Reverse Proxy | JWT / OAuth2 Auth | Request Routing | Rate Limiting | CORS | SSL"]
+    end
+
+    %% BACKEND SERVICES
+    subgraph SERVICES ["⚙️ Backend Domain Services (FastAPI Microservices)"]
+        direction TB
+        S1["Auth & RBAC Service"]
+        S2["User Management Service"]
+        S3["Vendor Lifecycle Service"]
+        S4["Procurement & Request Service"]
+        S5["Purchase Order Service"]
+        S6["Vendor Performance Service"]
+        S7["Reliability Scoring Engine"]
+        S8["Contract & Compliance Service"]
+        S9["Communication & File Service"]
+        S10["Notification Dispatcher"]
+        S11["Reporting & Export Service"]
+    end
+
+    %% ASYNC & QUEUES
+    subgraph BROKER ["⚡ Message Broker & Background Jobs"]
+        MQ["RabbitMQ / Redis Queue"]
+        WORKER["Celery Workers (Async Tasks & Expiry Trackers)"]
+    end
+
+    %% DATA LAYER
+    subgraph DATA ["💾 Persistence & Storage Layer"]
+        DB[("PostgreSQL\n(Relational Database)")]
+        CACHE[("Redis\n(In-Memory Cache)")]
+        S3[("AWS S3\n(Document Repository)")]
+        SEARCH[("Elasticsearch\n(Audit & Log Search)")]
+    end
+
+    %% EXTERNAL INTEGRATIONS
+    subgraph INTEGRATIONS ["🌐 External Services & Providers"]
+        EXT_MAIL["SMTP Mail Service"]
+        EXT_SMS["Twilio SMS Gateway"]
+        EXT_FCM["Firebase Cloud Messaging"]
+        EXT_PAY["Payment / ERP Gateway"]
+    end
+
+    %% INFRASTRUCTURE
+    subgraph INFRA ["🏗️ Infrastructure & Observability"]
+        INF_DOCKER["Docker Containers"]
+        INF_K8S["Kubernetes Orchestration"]
+        INF_CI["GitHub Actions CI/CD"]
+        INF_MON["Prometheus & Grafana"]
+    end
+
+    %% RELATIONSHIPS
+    USERS -->|Secure Access| FRONTEND
+    FRONTEND -->|REST / JSON & WebSockets| GATEWAY
+    GATEWAY --> SERVICES
+
+    SERVICES <--> DB
+    SERVICES <--> CACHE
+    SERVICES --> S3
+    SERVICES --> SEARCH
+
+    SERVICES -->|Enqueue Jobs| MQ
+    MQ --> WORKER
+    WORKER --> EXT_MAIL
+    WORKER --> EXT_SMS
+    WORKER --> EXT_FCM
+    WORKER --> EXT_PAY
+
+    SERVICES -.-> INFRA
+
 
 ## 📖 Overview
 
