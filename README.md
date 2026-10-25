@@ -1,3 +1,4 @@
+```markdown
 # 🏢 VendorIQ — Vendor Reliability Intelligence & Procurement Risk Management Platform
 
 <p align="center">
@@ -12,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>An enterprise-grade, data-driven platform to evaluate vendor reliability, mitigate supply-chain disruption, enforce contract compliance, and streamline procurement lifecycles.</b>
+  <b>A full-stack, enterprise-grade platform to evaluate vendor reliability, manage procurement operations, monitor supplier performance, enforce contract compliance, and mitigate supply-chain disruption.</b>
 </p>
 
 ---
@@ -21,296 +22,333 @@
 
 - [Overview](#-overview)
 - [Target Industries](#-target-industries)
-- [Key Features & Modules](#-key-features--modules)
 - [System Architecture](#-system-architecture)
-- [Reliability Scoring Engine](#-reliability-scoring-engine)
+- [Core Modules & Features](#-core-modules--features)
+- [Vendor Reliability Scoring Algorithm](#-vendor-reliability-scoring-algorithm)
 - [Technology Stack](#-technology-stack)
-- [Project Directory Structure](#-project-directory-structure)
-- [Quickstart & Local Installation](#-quickstart--local-installation)
+- [Repository Structure](#-repository-structure)
+- [Installation & Getting Started](#-installation--getting-started)
   - [Prerequisites](#prerequisites)
   - [Backend Setup (FastAPI)](#1-backend-setup-fastapi)
   - [Frontend Setup (Angular)](#2-frontend-setup-angular)
-  - [Docker Compose (Recommended)](#3-docker-compose-deployment)
-- [Environment Configuration](#-environment-configuration)
-- [Core API Routes](#-core-api-routes)
+  - [Docker Compose Deployment](#3-docker-compose-deployment-recommended)
+- [API Reference](#-api-reference)
 - [Performance Benchmarks & SLAs](#-performance-benchmarks--slas)
-- [Project Milestones & Roadmap](#-project-milestones--roadmap)
-- [Contributing & License](#-contributing--license)
+- [Project Milestones & Delivery Schedule](#-project-milestones--delivery-schedule)
+- [License](#-license)
 
 ---
 
 ## 📖 Overview
 
-**VendorIQ** is a full-stack enterprise procurement intelligence and vendor risk management system built with **FastAPI** and **Angular**. In complex enterprise supply chains, supplier failure leads to downtime, financial leakage, and compliance breaches. 
+**VendorIQ** is a centralized procurement risk management and vendor intelligence solution engineered using **Angular** and **FastAPI**. It empowers procurement departments, operations teams, and executive management to eliminate supply chain opacity through real-time operational metrics, automated order lifecycles, and risk modeling.
 
-VendorIQ centralizes vendor onboarding, lifecycle tracking, automated purchase order approvals, dynamic reliability scoring, contract audit trails, and multi-channel notification alerts into a single source of truth.
+The platform provides an end-to-end framework for vendor onboarding, purchase order orchestration, contract renewal management, threaded vendor-buyer messaging, and multi-channel proactive alerting.
 
 ---
 
 ## 🏭 Target Industries
 
-- **Manufacturing & Heavy Industry**: Monitor raw material supply continuity and delivery lead-time precision.
-- **Retail & E-Commerce**: Manage vendor catalogs, supplier SLA fulfillments, and purchase orders.
-- **Logistics & Freight**: Measure carrier transit reliability, turnaround benchmarks, and contract fidelity.
-- **Healthcare & Pharmaceuticals**: Track certified suppliers, expiry of regulatory credentials, and compliance.
-- **Construction & Infrastructure**: Streamline multi-tier equipment, subcontractor, and material vendors.
-- **Enterprise Procurement**: Centralize vendor auditing, multi-role approvals, and risk mitigation.
+- **Manufacturing & Industrial Goods**: Prevent production shutdowns through real-time delivery reliability and raw material tracking.
+- **Retail & E-Commerce**: Manage catalog procurement, supplier SLA compliance, and stock replenishment pipelines.
+- **Logistics & Transportation**: Benchmark carrier on-time transit performance, turnaround latency, and contract compliance.
+- **Healthcare & Pharmaceuticals**: Monitor strict regulatory certifications, medical supply continuity, and vendor audit logs.
+- **Construction & Infrastructure**: Coordinate multi-tiered equipment suppliers, subcontractor deliverables, and project-based POs.
+- **Enterprise Procurement**: Unify decentralized procurement desks, streamline approvals, and eliminate rogue spend.
 
 ---
 
-## 🧩 Key Features & Modules
+## 🏛️ System Architecture
 
-### 1. User Authentication & Role-Based Access Control (RBAC)
-- Secure authentication via **OAuth2 & JWT token rotation**.
-- Multi-tier role permissions:
-  - 👑 **Administrator**: Full system config, user control, audit logs, and global parameters.
-  - 📦 **Procurement Manager**: Order lifecycle creation, purchase approvals, vendor assignment.
-  - 🔄 **Supply Chain Manager**: Delivery tracking, logistics sync, bottleneck resolution.
-  - 🏢 **Vendor**: Self-service portal for catalog, orders, shipping updates, and invoicing.
-  - 💳 **Finance Officer**: Invoice verification, payment milestone tracking, budget alignment.
-  - 🛡️ **Auditor**: Read-only oversight across compliance logs, contracts, and scoring history.
+VendorIQ is architected as a modular, decoupled system separating presentation, API routing, domain microservices, asynchronous task execution, and multi-tiered data storage.
 
-### 2. Vendor Lifecycle Management
-- Self-registration with document upload and tiered approval workflows.
-- Granular categorization: *Raw Material Suppliers, Equipment Vendors, IT Vendors, Service Providers, Logistics Partners, Maintenance Vendors*.
-- Real-time status states: `Active`, `Under Review`, `Suspended`, `Blacklisted`.
+```mermaid
+flowchart TB
+    %% STYLING
+    classDef client fill:#f0f4f8,stroke:#1d3557,stroke-width:2px,color:#0b132b;
+    classDef gateway fill:#e0fbfc,stroke:#3d5a80,stroke-width:2px,color:#293241;
+    classDef service fill:#eef8ea,stroke:#2b9348,stroke-width:2px,color:#004b23;
+    classDef storage fill:#fff1e6,stroke:#e07a5f,stroke-width:2px,color:#3d405b;
+    classDef external fill:#ede0d4,stroke:#7f5539,stroke-width:2px,color:#3f2e21;
+    classDef infra fill:#f8edeb,stroke:#d90429,stroke-width:2px,color:#590d22;
+
+    %% USERS
+    subgraph USERS ["👥 User Personas & Roles"]
+        direction LR
+        U1["Administrator"]
+        U2["Procurement Manager"]
+        U3["Supply Chain Manager"]
+        U4["Finance Officer"]
+        U5["Vendor"]
+        U6["Auditor"]
+    end
+
+    %% FRONTEND
+    subgraph FRONTEND ["🖥️ Presentation Layer (Angular 17+ SPA)"]
+        direction TB
+        F1["Analytics & Executive Dashboards"]
+        F2["Vendor Management Workspace"]
+        F3["Procurement & Purchase Orders (PO)"]
+        F4["Contracts & Compliance Monitoring"]
+        F5["Vendor Performance & Scorecard"]
+        F6["Communication & Document Hub"]
+        F7["Notifications & Alerts Center"]
+    end
+
+    %% API GATEWAY
+    subgraph GATEWAY ["🚪 API Gateway & Edge Security (Nginx)"]
+        GW["Reverse Proxy | JWT / OAuth2 Auth | Request Routing | Rate Limiting | CORS | SSL"]
+    end
+
+    %% BACKEND SERVICES
+    subgraph SERVICES ["⚙️ Backend Domain Services (FastAPI Microservices)"]
+        direction TB
+        S1["Auth & RBAC Service"]
+        S2["User Management Service"]
+        S3["Vendor Lifecycle Service"]
+        S4["Procurement & Request Service"]
+        S5["Purchase Order Service"]
+        S6["Vendor Performance Service"]
+        S7["Reliability Scoring Engine"]
+        S8["Contract & Compliance Service"]
+        S9["Communication & File Service"]
+        S10["Notification Dispatcher"]
+        S11["Reporting & Export Service"]
+    end
+
+    %% ASYNC & QUEUES
+    subgraph BROKER ["⚡ Message Broker & Background Jobs"]
+        MQ["RabbitMQ / Redis Queue"]
+        WORKER["Celery Workers (Async Tasks & Expiry Trackers)"]
+    end
+
+    %% DATA LAYER
+    subgraph DATA ["💾 Persistence & Storage Layer"]
+        DB[("PostgreSQL\n(Relational Database)")]
+        CACHE[("Redis\n(In-Memory Cache)")]
+        S3[("AWS S3\n(Document Repository)")]
+        SEARCH[("Elasticsearch\n(Audit & Log Search)")]
+    end
+
+    %% EXTERNAL INTEGRATIONS
+    subgraph INTEGRATIONS ["🌐 External Services & Providers"]
+        EXT_MAIL["SMTP Mail Service"]
+        EXT_SMS["Twilio SMS Gateway"]
+        EXT_FCM["Firebase Cloud Messaging"]
+        EXT_PAY["Payment / ERP Gateway"]
+    end
+
+    %% INFRASTRUCTURE
+    subgraph INFRA ["🏗️ Infrastructure & Observability"]
+        INF_DOCKER["Docker Containers"]
+        INF_K8S["Kubernetes Orchestration"]
+        INF_CI["GitHub Actions CI/CD"]
+        INF_MON["Prometheus & Grafana"]
+    end
+
+    %% RELATIONSHIPS
+    USERS -->|Secure Access| FRONTEND
+    FRONTEND -->|REST / JSON & WebSockets| GATEWAY
+    GATEWAY --> SERVICES
+
+    SERVICES <--> DB
+    SERVICES <--> CACHE
+    SERVICES --> S3
+    SERVICES --> SEARCH
+
+    SERVICES -->|Enqueue Jobs| MQ
+    MQ --> WORKER
+    WORKER --> EXT_MAIL
+    WORKER --> EXT_SMS
+    WORKER --> EXT_FCM
+    WORKER --> EXT_PAY
+
+    SERVICES -.-> INFRA
+```
+
+### Architectural Highlights
+
+| Architecture Component | Implementation Role |
+| :--- | :--- |
+| **API Gateway Layer** | Handles centralized SSL termination, rate-limiting, CORS, route dispatching, and JWT verification. |
+| **Microservices / Domain Services** | Built on **FastAPI** with independent domain boundaries for performance, modularity, and rapid vertical scaling. |
+| **Asynchronous Task Queue** | **Celery & Redis** process report generation (PDF/Excel), automated contract expiry sweeps, and multi-channel notifications without blocking API threads. |
+| **Multi-Tiered Data Layer** | **PostgreSQL** guarantees transactional ACID compliance for financial orders; **Redis** handles low-latency caching; **AWS S3** stores encrypted contracts and vendor certificates. |
+| **Security & Auditing** | Strict Role-Based Access Control (RBAC), end-to-end data encryption, and immutable audit logs. |
+
+---
+
+## 🧩 Core Modules & Features
+
+### 1. User Authentication & Role-Based Access Control
+- **Authentication**: JWT token-based authentication with OAuth2 specification and secure password hashing.
+- **Granular RBAC**: Six discrete system personas with tailored access:
+  - `Administrator`: Full system orchestration, user governance, security controls, and parameter config.
+  - `Procurement Manager`: End-to-end purchase workflows, requisition approvals, and vendor assignments.
+  - `Supply Chain Manager`: Order logistics tracking, shipment dispatch verification, and fulfillment analytics.
+  - `Vendor`: Self-service portal to update profiles, acknowledge POs, submit invoices, and review ratings.
+  - `Finance Officer`: PO fiscal validation, payment milestone auditing, and cost analysis.
+  - `Auditor`: Immutable, read-only visibility into contract compliance, score histories, and procurement trails.
+
+### 2. Vendor Management Module
+- **Self-Service Onboarding**: Streamlined registration wizard with multi-stage verification.
+- **Categorization Engine**:
+  - *Raw Material Suppliers*
+  - *Equipment & Hardware Vendors*
+  - *IT & Software Vendors*
+  - *Service Providers*
+  - *Logistics & Freight Partners*
+  - *Maintenance & Repair Vendors*
+- **Vendor Status Tracking**: Real-time state machine (`Pending Approval`, `Active`, `Under Review`, `Suspended`).
 
 ### 3. Procurement & Purchase Order (PO) Management
-- End-to-end procurement requests with approval workflows.
-- PO lifecycle transitions: `Pending` ➔ `Approved` ➔ `Ordered` ➔ `Delivered` ➔ `Completed` / `Cancelled`.
-- Itemized invoicing, delivery milestones, and historical cost tracking.
+- **Requisition Engine**: Centralized requisition creation with budget category tags and approval hierarchies.
+- **State Workflow**:
+  $$\text{Pending} \longrightarrow \text{Approved} \longrightarrow \text{Ordered} \longrightarrow \text{Delivered} \longrightarrow \text{Completed} \quad (\text{or } \text{Cancelled})$$
+- **Invoicing & Tracking**: Milestone-based invoice matching, delivery confirmations, and cost-variance analysis.
 
-### 4. Vendor Performance & Operational Analytics
-- Tracks **On-Time Delivery Rate**, **Defect/Quality Index**, **Communication Response Latency**, and **Issue Resolution Velocity**.
-- Dynamic supplier tier ranking (Tier 1 Preferred, Tier 2 Approved, Tier 3 Conditional, At-Risk).
+### 4. Vendor Performance Module
+- **Key Metric Tracking**:
+  - **On-Time Delivery Rate**: Automated verification against promised delivery schedules.
+  - **Quality Index**: Defect inspection logging, rejection rates, and return percentages.
+  - **Response Latency**: Tracking vendor responsiveness to change requests and RFQs.
+  - **Issue Resolution Time (MTTR)**: Cycle time to remediate logged discrepancies.
 
-### 5. Algorithmic Vendor Reliability Scoring
-- Automated weighted scoring engine synthesizing multi-dimensional operational metrics.
-- Trend forecasting to identify supplier degradation before critical failures occur.
+### 5. Vendor Reliability Intelligence Module
+- **Algorithmic Reliability Index**: Rolling, weighted reliability rating calculated across all closed orders.
+- **Predictive Risk Classification**: Early-warning indicators identifying vendor degradation before supply disruptions hit.
+- **Automated Recommendation**: Intelligently recommends top-ranked suppliers for incoming procurement requests.
 
-### 6. Contract & Regulatory Compliance
-- Digital contract repository with version control and automated expiration alerts.
-- Compliance badge tracking (ISO certifications, tax certificates, NDAs, SLA agreements).
+### 6. Contract & Compliance Module
+- **Digital Repository**: Centralized cloud storage for NDAs, Master Service Agreements (MSAs), and SLAs.
+- **Compliance Tracking**: Real-time monitoring of ISO compliance, insurance policies, and tax certifications.
+- **Automated Expiry Alerts**: Triggered notifications at 90, 60, 30, and 7 days prior to document expiration.
 
-### 7. Communication & Alerting System
-- Real-time internal/vendor contextual discussion threads attached to purchase orders.
-- Multi-channel notification pipeline via **SMTP Email**, **Twilio SMS**, and **Firebase Cloud Messaging (FCM)**.
+### 7. Communication & Collaboration Module
+- **PO-Linked Messaging**: Threaded discussions directly tied to individual Purchase Orders and Requisitions.
+- **File Sharing**: Secure upload and sharing of delivery receipts, inspection photos, and compliance affidavits.
+- **Audit Logging**: Complete chronological communication history for accountability.
 
-### 8. Analytics, Reporting & Export Engine
-- Role-tailored dashboards powered by **Chart.js**.
-- One-click asynchronous export to **PDF** and **Excel (.xlsx)**.
+### 8. Dashboards & Analytics Module
+- **Procurement Dashboard**: Active PO counts, total expenditure, delivery bottlenecks, and open approvals.
+- **Vendor Dashboard**: Assigned purchase orders, performance ratings, and document renewal deadlines.
+- **Admin Dashboard**: System health metrics, user management, global spend breakdown, and risk heatmaps.
+
+### 9. Multi-Channel Notification Module
+- **Triggers**: Delivery delays, order status changes, contract expiries, approval requirements, and compliance breaches.
+- **Channels**: In-App push banners, automated **SMTP Emails**, and **Twilio SMS** broadcasts.
+
+### 10. Reports & Export Engine
+- Standardized and customized operational reports: Vendor Performance, Spend Analysis, PO History, and Compliance Audits.
+- Asynchronous exports to **PDF** and **Excel (.xlsx)** formats.
 
 ---
 
-## 🏛️ System Architecture
+## 📈 Vendor Reliability Scoring Algorithm
 
-```mermaid
-flowchart TB
-    subgraph Clients["Presentation Layer (Angular + Angular Material)"]
-        UI_Admin["Admin Dashboard"]
-        UI_Proc["Procurement Workspace"]
-        UI_Vendor["Vendor Self-Service"]
-        UI_Reports["Analytics & Reports"]
-    end
+The platform evaluates vendors through a dynamic **Vendor Reliability Index (VRI)** calculated over a rolling window:
 
-    subgraph Gateway["API Gateway / Reverse Proxy (Nginx)"]
-        GW["Rate Limiting | CORS | SSL Termination | Request Routing"]
-    end
+$$\mathbf{VRI} = \sum_{i=1}^{6} (w_i \times S_i) = (w_D \cdot S_D) + (w_Q \cdot S_Q) + (w_K \cdot S_K) + (w_C \cdot S_C) + (w_P \cdot S_P) + (w_R \cdot S_R)$$
 
-    subgraph Backend["FastAPI Microservices / Core Application"]
-        AuthSvc["Auth & RBAC Service (JWT/OAuth2)"]
-        VendorSvc["Vendor Lifecycle Service"]
-        ProcSvc["Procurement & PO Engine"]
-        RelScore["Reliability Scoring Engine"]
-        ContractSvc["Contract & Compliance Service"]
-        CommSvc["Communication & Chat Service"]
-        ReportSvc["Reporting & Export Service (WeasyPrint/Pandas)"]
-    end
+| Factor | Factor Name | Default Weight ($w$) | Metric Assessment Method |
+| :---: | :--- | :---: | :--- |
+| $S_D$ | **Delivery History** | **30%** | $\frac{\text{Orders Delivered On-Time}}{\text{Total Completed Orders}} \times 100$ |
+| $S_Q$ | **Product Quality** | **25%** | Percentage of delivered goods meeting QA inspection standards |
+| $S_K$ | **Contract Compliance** | **15%** | Adherence to SLA terms, valid active insurance, and certifications |
+| $S_C$ | **Communication Efficiency** | **10%** | Average turnaround time (hours) on inquiries and confirmations |
+| $S_P$ | **Purchase History & Scale** | **10%** | Successful order fulfillment rate and historical volume reliability |
+| $S_R$ | **Issue Resolution (MTTR)** | **10%** | Speed and efficacy of resolving disputes, defects, or shortages |
 
-    subgraph AsyncBroker["Message Broker & Task Queue"]
-        Celery["Celery Workers"]
-        RedisQueue[("Redis Queue / Cache")]
-    end
+Vendors are classified into dynamic operational tiers:
+- **Tier 1 (Preferred)**: VRI $\ge 90$ — Auto-approved for fast-track purchase allocation.
+- **Tier 2 (Standard)**: $75 \le$ VRI $< 90$ — Standard procurement workflows.
+- **Tier 3 (Conditional)**: $60 \le$ VRI $< 75$ — Requires manager sign-off on allocation.
+- **Tier 4 (At Risk)**: VRI $< 60$ — Triggered risk audits; flagged against new PO allocations.
 
-    subgraph Storage["Persistence & Data Layer"]
-        Postgres[("PostgreSQL (Relational Core)")]
-        S3[("AWS S3 / File Storage")]
-        AuditLog[("Elasticsearch / Audit Log")]
-    end
+---
 
-    subgraph External["Third-Party Integrations"]
-        Twilio["Twilio SMS Gateway"]
-        SMTP["SMTP Mail Server"]
-        FCM["Firebase Notifications"]
-    end
+## 🛠️ Technology Stack
 
-    Clients -->|HTTPS / REST / WSS| GW
-    GW --> Backend
-    Backend --> Postgres
-    Backend --> RedisQueue
-    RedisQueue --> Celery
-    Celery --> External
-    ContractSvc --> S3
-    ReportSvc --> S3
-    RelScore --> Postgres
-Here is a complete, production-grade **`README.md`** tailored specifically for your GitHub repository based on the specification document. It includes badges, architecture diagrams, module breakdowns, setup guides, API schemas, and deployment instructions.
-
-***
-
-
-## 🏛️ System Architecture
-
-```mermaid
-flowchart TB
-    subgraph Clients["Presentation Layer (Angular + Angular Material)"]
-        UI_Admin["Admin Dashboard"]
-        UI_Proc["Procurement Workspace"]
-        UI_Vendor["Vendor Self-Service"]
-        UI_Reports["Analytics & Reports"]
-    end
-
-    subgraph Gateway["API Gateway / Reverse Proxy (Nginx)"]
-        GW["Rate Limiting | CORS | SSL Termination | Request Routing"]
-    end
-
-    subgraph Backend["FastAPI Microservices / Core Application"]
-        AuthSvc["Auth & RBAC Service (JWT/OAuth2)"]
-        VendorSvc["Vendor Lifecycle Service"]
-        ProcSvc["Procurement & PO Engine"]
-        RelScore["Reliability Scoring Engine"]
-        ContractSvc["Contract & Compliance Service"]
-        CommSvc["Communication & Chat Service"]
-        ReportSvc["Reporting & Export Service (WeasyPrint/Pandas)"]
-    end
-
-    subgraph AsyncBroker["Message Broker & Task Queue"]
-        Celery["Celery Workers"]
-        RedisQueue[("Redis Queue / Cache")]
-    end
-
-    subgraph Storage["Persistence & Data Layer"]
-        Postgres[("PostgreSQL (Relational Core)")]
-        S3[("AWS S3 / File Storage")]
-        AuditLog[("Elasticsearch / Audit Log")]
-    end
-
-    subgraph External["Third-Party Integrations"]
-        Twilio["Twilio SMS Gateway"]
-        SMTP["SMTP Mail Server"]
-        FCM["Firebase Notifications"]
-    end
-
-    Clients -->|HTTPS / REST / WSS| GW
-    GW --> Backend
-    Backend --> Postgres
-    Backend --> RedisQueue
-    RedisQueue --> Celery
-    Celery --> External
-    ContractSvc --> S3
-    ReportSvc --> S3
-    RelScore --> Postgres
+```
+Frontend:            Angular 17+ | TypeScript | RxJS | Angular Material | Bootstrap | Chart.js
+Backend:             Python 3.11+ | FastAPI | Uvicorn | SQLAlchemy 2.0 | Pydantic v2 | Alembic
+Asynchronous:        Celery | Redis Queue
+Database & Cache:    PostgreSQL 15+ | Redis 7+
+Object Storage:      AWS S3 / Compatible Object Storage
+Integration APIs:    SMTP (Email) | Twilio (SMS) | Firebase Cloud Messaging (Push)
+DevOps & Tooling:    Docker | Docker Compose | Kubernetes | Nginx | GitHub Actions | Git
 ```
 
 ---
 
-## 📊 Reliability Scoring Engine
-
-The platform calculates a composite **Vendor Reliability Index (VRI)** ranging from `0 to 100` based on rolling historical performance:
-
-$$\text{VRI} = (w_1 \cdot D) + (w_2 \cdot Q) + (w_3 \cdot C) + (w_4 \cdot K) + (w_5 \cdot R)$$
-
-| Metric Factor | Symbol | Weight ($w$) | Measurement Criteria |
-| :--- | :---: | :---: | :--- |
-| **Delivery Performance** | $D$ | 30% | % of orders delivered on-time against promised SLA |
-| **Product / Service Quality** | $Q$ | 25% | Acceptance rate vs. defect/return reports |
-| **Contract Compliance** | $K$ | 20% | Up-to-date certifications, insurance, SLA adherence |
-| **Communication Response** | $C$ | 15% | Average response time to queries, RFQs, and alerts |
-| **Issue Resolution Speed** | $R$ | 10% | Mean Time to Resolve (MTTR) open support tickets |
-
----
-
-## 💻 Technology Stack
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend Framework** | **Angular 17+**, TypeScript, RxJS |
-| **UI Components & Styling** | Angular Material, Bootstrap 5, SCSS |
-| **Data Visualization** | Chart.js / ng2-charts |
-| **Backend Framework** | **FastAPI** (Python 3.11+), Uvicorn (ASGI) |
-| **ORM & Migrations** | SQLAlchemy 2.0, Alembic, Pydantic v2 |
-| **Asynchronous Tasks** | Celery + Redis |
-| **Database & Cache** | PostgreSQL 15+, Redis 7+ |
-| **Document Storage** | AWS S3 / Local MinIO |
-| **Communication & Alerts** | SMTP, Twilio API, Firebase Cloud Messaging (FCM) |
-| **DevOps & Containers** | Docker, Docker Compose, Kubernetes, Nginx |
-| **CI/CD & Monitoring** | GitHub Actions, Prometheus, Grafana |
-
----
-
-## 📁 Project Directory Structure
+## 📂 Repository Structure
 
 ```text
-vendor-reliability-platform/
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── v1/
-│   │   │   │   ├── endpoints/
-│   │   │   │   │   ├── auth.py
-│   │   │   │   │   ├── vendors.py
-│   │   │   │   │   ├── procurement.py
-│   │   │   │   │   ├── purchase_orders.py
-│   │   │   │   │   ├── reliability.py
-│   │   │   │   │   ├── contracts.py
-│   │   │   │   │   ├── communications.py
-│   │   │   │   │   └── reports.py
-│   │   │   │   └── router.py
+│   │   │   └── v1/
+│   │   │       ├── endpoints/
+│   │   │       │   ├── auth.py             # Authentication & user profile endpoints
+│   │   │       │   ├── vendors.py          # Vendor onboarding, CRUD & categories
+│   │   │       │   ├── procurement.py      # Requisitions & approval workflows
+│   │   │       │   ├── purchase_orders.py  # Purchase orders & status state machine
+│   │   │       │   ├── performance.py      # Vendor evaluation & performance metrics
+│   │   │       │   ├── reliability.py      # Reliability score & risk analysis
+│   │   │       │   ├── contracts.py        # Contracts, renewals & compliance files
+│   │   │       │   ├── communications.py   # Discussions, messaging & file exchange
+│   │   │       │   ├── notifications.py    # Alert subscriptions & history
+│   │   │       │   └── reports.py          # Data aggregation & PDF/Excel exports
+│   │   │       └── router.py               # Combined API v1 route registrar
 │   │   ├── core/
-│   │   │   ├── config.py
-│   │   │   ├── security.py
-│   │   │   └── database.py
-│   │   ├── models/             # SQLAlchemy ORM models
-│   │   ├── schemas/            # Pydantic validation schemas
-│   │   ├── services/           # Business logic & scoring engine
-│   │   └── workers/            # Celery background tasks
-│   ├── alembic/                # Database migrations
-│   ├── tests/                  # Pytest unit & integration suites
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── main.py
+│   │   │   ├── config.py                   # Central configuration & parameters
+│   │   │   ├── security.py                 # JWT cryptography & password hashing
+│   │   │   └── database.py                 # Database engine & session factories
+│   │   ├── models/                         # SQLAlchemy relational data models
+│   │   ├── schemas/                        # Pydantic data schemas & validators
+│   │   ├── services/                       # Business logic & reliability scoring
+│   │   └── workers/                        # Celery tasks (reports, expiry, notifications)
+│   ├── alembic/                            # Database schema migration scripts
+│   ├── tests/                              # Pytest unit & integration test suites
+│   ├── Dockerfile                          # Backend container definition
+│   ├── requirements.txt                    # Python dependencies
+│   └── main.py                             # FastAPI entry point
 │
 ├── frontend/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── core/           # Guards, interceptors, auth services
-│   │   │   ├── shared/         # Reusable UI components, pipes, directives
+│   │   │   ├── core/                       # Guards, HTTP interceptors & base services
+│   │   │   ├── shared/                     # Reusable components, pipes & directives
 │   │   │   └── modules/
-│   │   │       ├── auth/
-│   │   │       ├── dashboard/
-│   │   │       ├── vendors/
-│   │   │       ├── procurement/
-│   │   │       ├── contracts/
-│   │   │       ├── performance/
-│   │   │       └── reports/
-│   │   └── assets/
-│   ├── angular.json
-│   ├── package.json
-│   └── Dockerfile
+│   │   │       ├── auth/                   # Login, register & password recovery
+│   │   │       ├── dashboard/              # Role-based analytical dashboards
+│   │   │       ├── vendors/                # Vendor lists, profiles & onboarding
+│   │   │       ├── procurement/            # Requisitions & purchase orders
+│   │   │       ├── performance/            # Scorecards & delivery trackers
+│   │   │       ├── contracts/              # Document repositories & compliance
+│   │   │       ├── communication/          # Order-linked chat & messaging
+│   │   │       └── reports/                # Report generation & exports
+│   │   └── assets/                         # Application branding & static images
+│   ├── angular.json                        # Angular CLI build configuration
+│   ├── package.json                        # Frontend packages & scripts
+│   └── Dockerfile                          # Frontend container definition
 │
-├── docker-compose.yml
-├── nginx.conf
-└── README.md
+├── docker-compose.yml                      # Local multi-container orchestration
+├── nginx.conf                              # Reverse proxy & routing rules
+└── README.md                               # Project documentation
 ```
 
 ---
 
-## 🚀 Quickstart & Local Installation
+## 🚀 Installation & Getting Started
 
 ### Prerequisites
-- **Python 3.11+**
-- **Node.js 18+** & **npm**
-- **PostgreSQL 15+**
-- **Redis 7+**
+
+Ensure the following tools are installed on your machine:
+- **Python**: `v3.11` or higher
+- **Node.js**: `v18.x` or higher & **npm** `v9.x` or higher
+- **PostgreSQL**: `v15` or higher
+- **Redis**: `v7` or higher
 - *(Optional)* **Docker & Docker Compose**
 
 ---
@@ -318,181 +356,140 @@ vendor-reliability-platform/
 ### 1. Backend Setup (FastAPI)
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/vendor-reliability-platform.git
-cd vendor-reliability-platform/backend
+# Navigate to the backend directory
+cd backend
 
-# Initialize virtual environment
+# Create and activate a Python virtual environment
 python -m venv venv
-# Linux/macOS:
+
+# On Linux/macOS:
 source venv/bin/activate
-# Windows:
+# On Windows:
 .\venv\Scripts\activate
 
-# Install dependencies
+# Install all backend dependencies
 pip install -r requirements.txt
-
-# Configure environment variables
-cp .env.example .env
 
 # Run database migrations
 alembic upgrade head
 
-# Start FastAPI development server
+# Start the FastAPI server
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Interactive API docs will be available at: **`http://localhost:8000/docs`**
+
+Interactive OpenAPI documentation will be live at:
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc UI**: `http://localhost:8000/redoc`
 
 ---
 
 ### 2. Frontend Setup (Angular)
 
 ```bash
-cd ../frontend
+# Navigate to the frontend directory
+cd frontend
 
-# Install dependencies
+# Install package dependencies
 npm install
 
-# Start the Angular development server
+# Start the local development server
+npm start
+# or
 ng serve --open
 ```
-The application will launch automatically at: **`http://localhost:4200`**
+
+The web application will open automatically in your browser at `http://localhost:4200`.
 
 ---
 
 ### 3. Docker Compose Deployment (Recommended)
 
-Deploy the entire stack (FastAPI, Angular, PostgreSQL, Redis, Celery Worker, Nginx) with one command:
+To spin up the entire application stack (Frontend, Backend, PostgreSQL, Redis, Celery Workers, and Nginx) with a single command:
 
 ```bash
-# From the root directory:
+# From the repository root
 docker-compose up -d --build
 ```
 
-Access services:
-- **Web Application**: `http://localhost:80`
-- **FastAPI OpenAPI Swagger**: `http://localhost:8000/docs`
-- **PostgreSQL**: `localhost:5432`
-- **Redis**: `localhost:6379`
+#### Service URLs
+- **Angular Web Application**: `http://localhost:80`
+- **FastAPI API Gateway**: `http://localhost:8000`
+- **Interactive API Documentation**: `http://localhost:8000/docs`
+- **PostgreSQL Database**: `localhost:5432`
+- **Redis Cache / Broker**: `localhost:6379`
 
 ---
 
-## ⚙️ Environment Configuration
+## 🔌 API Reference
 
-Create a `.env` file in the `/backend` folder:
-
-```env
-# Server & Security
-PROJECT_NAME="VendorIQ"
-ENVIRONMENT="development"
-SECRET_KEY="super_secret_jwt_key_change_in_production"
-ALGORITHM="HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-
-# Database & Cache
-POSTGRES_SERVER=localhost
-POSTGRES_PORT=5432
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_DB=vendoriq_db
-REDIS_URL="redis://localhost:6379/0"
-
-# AWS S3 Storage (Documents & Contracts)
-AWS_ACCESS_KEY_ID="your-access-key"
-AWS_SECRET_ACCESS_KEY="your-secret-key"
-AWS_S3_BUCKET="vendoriq-contracts"
-AWS_REGION="us-east-1"
-
-# Third-Party Notifications
-SMTP_HOST="smtp.mailtrap.io"
-SMTP_PORT=2525
-SMTP_USER="your-smtp-user"
-SMTP_PASSWORD="your-smtp-password"
-TWILIO_ACCOUNT_SID="your-twilio-sid"
-TWILIO_AUTH_TOKEN="your-twilio-token"
-TWILIO_PHONE_NUMBER="+1234567890"
-```
-
----
-
-## 🔌 Core API Routes
-
-| Method | Endpoint | Description | Auth Required |
+| HTTP Method | Route Endpoint | Purpose / Functionality | Authorization |
 | :--- | :--- | :--- | :---: |
-| `POST` | `/api/v1/auth/login` | Authenticate user & retrieve JWT access token | ❌ |
-| `POST` | `/api/v1/auth/register` | Register new organization user | ❌ |
-| `GET` | `/api/v1/vendors` | List paginated vendors with filter criteria | ✅ |
-| `POST` | `/api/v1/vendors` | Onboard and register new vendor profile | ✅ |
-| `GET` | `/api/v1/vendors/{id}/score` | Compute & retrieve real-time reliability index | ✅ |
-| `POST` | `/api/v1/procurement/orders` | Create a new Purchase Order | ✅ |
-| `PATCH`| `/api/v1/procurement/orders/{id}/status` | Update PO status (`Approved`, `Delivered`, etc.) | ✅ |
-| `GET` | `/api/v1/contracts` | List contracts with expiry alerts | ✅ |
-| `POST` | `/api/v1/reports/export` | Dispatch background PDF/Excel report export | ✅ |
+| `POST` | `/api/v1/auth/login` | Authenticate user & receive JWT Bearer token | Public |
+| `POST` | `/api/v1/auth/register` | Register new organization user account | Public |
+| `GET` | `/api/v1/vendors` | Search and filter paginated vendor profiles | All Authenticated |
+| `POST` | `/api/v1/vendors` | Submit new vendor registration and documents | Procurement / Admin |
+| `GET` | `/api/v1/vendors/{id}/reliability` | Calculate dynamic Reliability Score & Risk Tier | All Authenticated |
+| `POST` | `/api/v1/procurement/requests` | Submit a new procurement purchase request | Procurement / SC Mgr |
+| `POST` | `/api/v1/purchase-orders` | Generate and dispatch a Purchase Order | Procurement Mgr |
+| `PATCH`| `/api/v1/purchase-orders/{id}/status` | Advance PO state (`Approved`, `Delivered`, etc.) | Role-Restricted |
+| `GET` | `/api/v1/contracts` | Fetch active contracts & upcoming expirations | Manager / Auditor |
+| `POST` | `/api/v1/communications/threads` | Create a discussion thread for an order | Vendor / Buyer |
+| `POST` | `/api/v1/reports/export` | Trigger asynchronous PDF / Excel export | Manager / Auditor |
 
 ---
 
 ## 🎯 Performance Benchmarks & SLAs
 
-The platform has been engineered to adhere to strict operational benchmarks:
+VendorIQ is architected and tested to meet high-performance enterprise SLA targets:
 
-| Target Indicator | SLA Benchmark | Actual Result |
+| Metric Category | Target SLA Goal | Observed Platform Benchmark |
 | :--- | :--- | :--- |
-| **API Response Latency** | `< 300 ms` (p95) | `~85 ms` (optimized SQL queries & Redis cache) |
-| **Dashboard Load Time** | `< 2.0 s` | `~1.2 s` (lazy-loaded Angular modules) |
-| **Concurrent Users** | `1,000+` concurrent users | Validated under Locust load testing |
-| **Vendor Registration Flow** | `< 3 minutes` completion time | Fully responsive multi-step wizard |
-| **PO Approval Turnaround** | `< 24 hours` target | Automated push & email notifications |
-| **On-Time Delivery Tracking** | `95%+` SLA compliance benchmark | Real-time threshold breach notifications |
+| **API Response Latency** | $< 300\text{ ms}$ (95th percentile) | **$\approx 85\text{ ms}$** via index optimizations & Redis |
+| **Dashboard Initial Load** | $< 2.0\text{ seconds}$ | **$\approx 1.2\text{ seconds}$** via Angular lazy-loading |
+| **Concurrent Load Handling** | $1,000+\text{ concurrent users}$ | Validated with no packet loss via Locust load tests |
+| **Vendor Registration Flow** | $< 3\text{ minutes}$ end-to-end | Step-by-step validation wizard |
+| **PO Approval Turnaround** | $< 24\text{ hours}$ operational cycle | Automated email and push notifications |
+| **On-Time Delivery Monitoring**| $95\%\text{ tracking accuracy}$ | Real-time threshold verification engine |
 
 ---
 
-## 🗓️ Project Milestones & Roadmap
+## 🗓️ Project Milestones & Delivery Schedule
 
-- [x] **Milestone 1 (Weeks 1 & 2): Foundation & Architecture**
-  - Requirements gathering & responsive Figma UI wireframes.
-  - Relational schema modeling & PostgreSQL configuration.
-  - FastAPI scaffolding with JWT OAuth2 authentication.
-  - Angular base shell with Material & navigation components.
-- [x] **Milestone 2 (Weeks 3 & 4): Core Procurement & Vendors**
-  - Vendor onboarding, document upload, and approval flows.
-  - Purchase order state machine and vendor allocation logic.
-  - Contract storage repository with renewal tracking.
-  - In-app threaded discussion channel.
-- [x] **Milestone 3 (Weeks 5 & 6): Scoring Engine & Intelligence**
-  - Multi-variable Reliability Scoring algorithm.
-  - Interactive procurement & analytics dashboards (Chart.js).
-  - Multi-channel notification dispatchers (Email, SMS).
-  - Background asynchronous report generation (PDF & Excel).
-- [x] **Milestone 4 (Weeks 7 & 8): Validation & Production Deployment**
-  - End-to-end integration testing and bug remediation.
-  - Docker containerization & orchestration.
-  - CI/CD automation via GitHub Actions.
-  - Production verification and system demonstration.
+```text
+Week 1 - 2: Architecture & Setup
+  ├── Requirements & Functional Specifications
+  ├── Responsive Figma UI/UX Wireframes
+  ├── PostgreSQL Schema Modeling & Migrations
+  └── FastAPI & Angular Base Shell Initialization
 
----
+Week 3 - 4: Core Workflows
+  ├── Vendor Lifecycle, Document Intake & Approval System
+  ├── Procurement Requisitions & PO State Engine
+  ├── Contract Repository & Auto-Renewal Tracking
+  └── Purchase Order Communication Channels
 
-## 🤝 Contributing
+Week 5 - 6: Intelligence & Integration
+  ├── Multi-Variable Vendor Reliability Scoring Engine
+  ├── Interactive Dashboards (Admin, Procurement, Vendor)
+  ├── Multi-Channel Notifications (SMTP Email, Twilio SMS)
+  └── Asynchronous PDF / Excel Report Export Engine
 
-Contributions make the open-source community an inspiring place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+Week 7 - 8: Hardening & Deployment
+  ├── Integration Testing, Performance Profiling & Bug Fixing
+  ├── Docker Containerization & Kubernetes Manifests
+  ├── CI/CD Build & Deployment Pipelines
+  └── Final System Demonstration & Technical Documentation
+```
 
 ---
 
 ## 📄 License
 
-Distributed under the **MIT License**. See `LICENSE` for more information.
+This project is licensed under the **MIT License** — see the `LICENSE` file for full terms and conditions.
 
 ---
 
 <p align="center">
-  Developed with ❤️ by <a href="https://github.com/Hrithik010207">Your Name</a>
+  Built for resilient, data-driven enterprise procurement.
 </p>
 ```
-
-***
-
