@@ -10,3 +10,29 @@ from app.models.procurement import (                  # noqa: F401
     OrderTracking,
     Invoice,
 )
+from app.models.contract import (                     # noqa: F401
+    Contract,
+    ContractRenewal,
+    Certification,
+    ComplianceRecord,
+    ContractStatus,
+    CertificationStatus,
+    ComplianceStatus,
+)
+from app.models.communication import (                # noqa: F401
+    Message,
+    Discussion,
+    DiscussionParticipant,
+    DiscussionReply,
+    SharedFile,
+    ActivityLog,
+)
+from app.models.performance import (                  # noqa: F401
+    DeliveryRecord,
+    QualityInspection,
+    ServiceRating,
+)
+from app.models.notification import (                 # noqa: F401
+    Notification,
+    NotificationSetting,
+)

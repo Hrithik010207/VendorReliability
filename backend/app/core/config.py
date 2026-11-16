@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     GMAIL_FROM_EMAIL: str = "noreply@vendor-iq.com"
     GMAIL_FROM_NAME: str = "VendorIQ Platform"
     
+    # Coarena AI Model API Settings
+    COARENA_BASE_URL: str = "https://coarena.ai/api/v1"
+    COARENA_ANTHROPIC_BASE_URL: str = "https://coarena.ai/api"
+    COARENA_API_KEY: str = "coa_f02c07c5"
+    COARENA_DEFAULT_MODEL: str = "claude-haiku-5-5"
+    
     class Config:
         case_sensitive = True
 

@@ -250,6 +250,198 @@ def seed():
         db.commit()
         print("Purchase orders seeded.")
 
+        # 5. Seed Contracts & Compliance
+        from app.models.contract import Contract, ContractStatus, Certification, ComplianceRecord, ComplianceStatus
+        default_contracts = [
+            {
+                "contract_number": "CNT-2026-001",
+                "vendor_id": 1,
+                "vendor_name": "Apex Industrial Supplies Ltd",
+                "title": "Annual Raw Materials Supply Framework Agreement",
+                "category": "Raw Materials",
+                "contract_type": "Framework Agreement",
+                "start_date": datetime(2026, 1, 1),
+                "end_date": datetime(2026, 12, 31),
+                "total_value": 4500000.0,
+                "currency": "INR",
+                "payment_terms": "Net 30",
+                "auto_renew": True,
+                "renewal_notice_days": 45,
+                "status": ContractStatus.ACTIVE,
+            },
+            {
+                "contract_number": "CNT-2026-002",
+                "vendor_id": 2,
+                "vendor_name": "Nexus IT Systems Pvt Ltd",
+                "title": "Cloud Infrastructure & Server Maintenance MSA",
+                "category": "IT Services",
+                "contract_type": "Master Service Agreement",
+                "start_date": datetime(2026, 3, 1),
+                "end_date": datetime(2026, 8, 30),
+                "total_value": 1850000.0,
+                "currency": "INR",
+                "payment_terms": "Net 15",
+                "auto_renew": False,
+                "renewal_notice_days": 30,
+                "status": ContractStatus.EXPIRING_SOON,
+            }
+        ]
+        for c in default_contracts:
+            if not db.query(Contract).filter(Contract.contract_number == c["contract_number"]).first():
+                db.add(Contract(**c))
+        db.commit()
+        print("Contracts seeded.")
+
+        # 6. Seed Certifications & Compliance
+        default_certs = [
+            {
+                "vendor_id": 1,
+                "vendor_name": "Apex Industrial Supplies Ltd",
+                "name": "ISO 9001:2015 Quality Management",
+                "issuing_authority": "BSI Global",
+                "certificate_number": "CERT-ISO-9001-8842",
+                "issue_date": datetime(2024, 6, 1),
+                "expiry_date": datetime(2027, 6, 1),
+            },
+            {
+                "vendor_id": 2,
+                "vendor_name": "Nexus IT Systems Pvt Ltd",
+                "name": "SOC 2 Type II Security Compliance",
+                "issuing_authority": "Deloitte Assurance",
+                "certificate_number": "SOC2-2026-NEXUS",
+                "issue_date": datetime(2025, 1, 15),
+                "expiry_date": datetime(2026, 12, 15),
+            }
+        ]
+        for ct in default_certs:
+            if not db.query(Certification).filter(Certification.certificate_number == ct["certificate_number"]).first():
+                db.add(Certification(**ct))
+        db.commit()
+
+        # 7. Seed Performance Records
+        from app.models.performance import DeliveryRecord, QualityInspection, ServiceRating
+        default_deliveries = [
+            {
+                "vendor_id": 1,
+                "vendor_name": "Apex Industrial Supplies Ltd",
+                "po_number": "PO-2026-0001",
+                "expected_delivery_date": datetime(2026, 8, 15),
+                "actual_delivery_date": datetime(2026, 8, 14),
+                "is_on_time": True,
+                "delay_days": 0,
+                "items_count": 8,
+                "delivered_items_count": 8,
+                "status": "Delivered",
+            }
+        ]
+        for d in default_deliveries:
+            if not db.query(DeliveryRecord).filter(DeliveryRecord.po_number == d["po_number"]).first():
+                db.add(DeliveryRecord(**d))
+
+        default_inspections = [
+            {
+                "vendor_id": 1,
+                "vendor_name": "Apex Industrial Supplies Ltd",
+                "po_number": "PO-2026-0001",
+                "inspector_id": "EMP-PROC-02",
+                "inspector_name": "Rohan Verma",
+                "total_inspected": 8,
+                "rejected_items": 0,
+                "defect_rate": 0.0,
+                "quality_score": 98.5,
+                "status": "Passed",
+                "notes": "All hardware passed thermal and benchmark stress tests.",
+            }
+        ]
+        for ins in default_inspections:
+            if not db.query(QualityInspection).filter(QualityInspection.po_number == ins["po_number"]).first():
+                db.add(QualityInspection(**ins))
+
+        default_ratings = [
+            {
+                "vendor_id": 1,
+                "vendor_name": "Apex Industrial Supplies Ltd",
+                "rating_user_id": "EMP-PROC-02",
+                "rating_user_name": "Rohan Verma",
+                "rating_role": "Procurement Manager",
+                "category": "Raw Materials",
+                "overall_rating": 4.9,
+                "delivery_rating": 5.0,
+                "quality_rating": 4.9,
+                "communication_rating": 4.8,
+                "pricing_rating": 4.8,
+                "review": "Exceptional supplier consistency and prompt dispatch.",
+            }
+        ]
+        for r in default_ratings:
+            if not db.query(ServiceRating).filter(ServiceRating.vendor_id == r["vendor_id"]).first():
+                db.add(ServiceRating(**r))
+        db.commit()
+        print("Performance records seeded.")
+
+        # 8. Seed Communications & Discussions
+        from app.models.communication import Discussion, DiscussionParticipant, DiscussionReply, Message
+        if not db.query(Discussion).filter(Discussion.discussion_id == "DISC-2026-001").first():
+            disc = Discussion(
+                discussion_id="DISC-2026-001",
+                title="Q3 Hardware Upgrades Delivery Schedule Review",
+                created_by_id="EMP-PROC-02",
+                created_by_name="Rohan Verma",
+                created_by_role="Procurement Manager",
+                related_entity_type="Purchase Order",
+                related_entity_number="PO-2026-0001",
+                status="Open",
+            )
+            db.add(disc)
+            db.add(DiscussionParticipant(
+                discussion_id="DISC-2026-001",
+                user_id="EMP-PROC-02",
+                name="Rohan Verma",
+                role="Procurement Manager",
+            ))
+            db.add(DiscussionParticipant(
+                discussion_id="DISC-2026-001",
+                user_id="EMP-SCM-03",
+                name="Priya Nair",
+                role="Supply Chain Manager",
+            ))
+            db.add(DiscussionReply(
+                discussion_id="DISC-2026-001",
+                sender_id="EMP-PROC-02",
+                sender_name="Rohan Verma",
+                sender_role="Procurement Manager",
+                content="Please confirm if customs clearance has completed for shipment.",
+            ))
+            db.commit()
+            print("Discussions seeded.")
+
+        # 9. Seed Notifications
+        from app.models.notification import Notification
+        default_notifs = [
+            {
+                "role": "Procurement Manager",
+                "title": "Purchase Order PO-2026-0001 Approved",
+                "message": "Purchase order for Intel Workstations has been approved and dispatched to Apex Industrial.",
+                "category": "Procurement",
+                "priority": "Medium",
+                "related_module": "Procurement",
+                "entity_id": "PO-2026-0001",
+            },
+            {
+                "role": "All",
+                "title": "Quarterly Reliability Recalculation Complete",
+                "message": "Vendor reliability index updated across all registered suppliers.",
+                "category": "Reliability",
+                "priority": "Low",
+                "related_module": "Reliability",
+            }
+        ]
+        for n in default_notifs:
+            if not db.query(Notification).filter(Notification.title == n["title"]).first():
+                db.add(Notification(**n))
+        db.commit()
+        print("Notifications seeded.")
+
     except Exception as e:
         print(f"Error during seeding: {e}")
         db.rollback()
