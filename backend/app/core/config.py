@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     GMAIL_SMTP_PASSWORD: str = ""
     GMAIL_FROM_EMAIL: str = "noreply@vendor-iq.com"
     GMAIL_FROM_NAME: str = "VendorIQ Platform"
+
+    # Direct Google OAuth 2.0 Settings (from Google Cloud Console)
+    GOOGLE_CLIENT_ID: str = ""
     
     # Coarena AI Model API Settings
     COARENA_BASE_URL: str = "https://coarena.ai/api/v1"

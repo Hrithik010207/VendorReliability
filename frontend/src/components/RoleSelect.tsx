@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { Shield, ChevronLeft, Eye, EyeOff, Building2, ShoppingCart, Activity, IndianRupee, FileBarChart, Mail, ArrowRight, KeyRound, Globe, Sparkles } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Shield, ChevronLeft, Eye, EyeOff, Building2, ShoppingCart, Activity, IndianRupee, FileBarChart, Mail, KeyRound, Globe } from "lucide-react";
 import { Role } from "../data";
-import { signInWithFirebaseGoogle, getStoredFirebaseConfig, saveFirebaseConfig, FirebaseConfig } from "../services/firebase";
+import { signInWithGoogleOAuth, getStoredGoogleClientId, saveGoogleClientId } from "../services/googleAuth";
 
 interface RoleSelectProps {
   onLoginSuccess: (role: Role, userEmail: string, userName: string) => void;
@@ -22,18 +22,27 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Password reset state
+  // Password reset state (token is never displayed in the UI)
   const [resetToken, setResetToken] = useState("");
+  const [resetEmailSent, setResetEmailSent] = useState(false);
 
-  // Real Google / Gmail user input (when connecting without prior config)
-  const [userGoogleEmail, setUserGoogleEmail] = useState("");
-  const [userGoogleName, setUserGoogleName] = useState("");
+  // If the user opened a password reset link from their email, read the token silently
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tokenFromUrl = params.get("reset_token") || params.get("token");
+    if (tokenFromUrl) {
+      setResetToken(tokenFromUrl);
+      setCurrentView("reset");
+      params.delete("reset_token");
+      params.delete("token");
+      const newQuery = params.toString();
+      const cleanUrl = window.location.pathname + (newQuery ? `?${newQuery}` : "") + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  }, []);
 
-  // Firebase SaaS project keys state
-  const [fbApiKey, setFbApiKey] = useState("");
-  const [fbAuthDomain, setFbAuthDomain] = useState("");
-  const [fbProjectId, setFbProjectId] = useState("");
-  const [showFbKeyConfig, setShowFbKeyConfig] = useState(false);
+  // Direct Google OAuth 2.0 Client ID state
+  const [googleClientId, setGoogleClientId] = useState(getStoredGoogleClientId() || "");
 
   const roles: { role: Role; desc: string; icon: React.ElementType; color: string; bg: string }[] = [
     { role: "Administrator",        desc: "Platform & system control",   icon: Shield,       color: "#1565C0", bg: "#EEF4FF" },
@@ -67,7 +76,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/login/json", {
+      const res = await fetch("/api/v1/auth/login/json", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -121,7 +130,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/register", {
+      const res = await fetch("/api/v1/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -151,20 +160,19 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     }
   };
 
-  /** Send authenticated Google user to backend database */
-  const handleBackendGoogleAuth = async (gEmail: string, gName: string, idToken?: string) => {
+  /** Send verified Google OAuth token to backend for server-side verification */
+  const handleBackendGoogleAuth = async (accessToken: string, clientId: string) => {
     setErrorMsg("");
     setSuccessMsg("");
     setIsSubmitting(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/google-login", {
+      const res = await fetch("/api/v1/auth/google-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: gEmail.trim(),
-          full_name: gName.trim(),
-          role: selectedRole,
-          google_id: idToken ? idToken.slice(0, 32) : `g_${btoa(gEmail).slice(0, 16)}`
+          access_token: accessToken,
+          client_id: clientId,
+          role: selectedRole
         })
       });
       const data = await res.json();
@@ -182,61 +190,65 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     }
   };
 
-  /** Primary Google Click Handler — Launches real Firebase popup or configuration */
+  /** Primary Google Click Handler — Launches direct Google OAuth 2.0 popup */
   const handleInitiateGoogleAuth = async () => {
     setErrorMsg("");
     setSuccessMsg("");
     setIsSubmitting(true);
 
-    const config = getStoredFirebaseConfig();
-    if (config && config.apiKey) {
+    const clientId = getStoredGoogleClientId();
+    if (clientId) {
       try {
-        // Automatically opens real Google OAuth popup on the user's system!
-        const result = await signInWithFirebaseGoogle();
-        await handleBackendGoogleAuth(result.email, result.displayName, result.idToken);
+        const result = await signInWithGoogleOAuth();
+        await handleBackendGoogleAuth(result.accessToken, result.clientId);
         return;
       } catch (err: any) {
-        if (err.code === "auth/popup-closed-by-user") {
+        if (err.message === "POPUP_CLOSED") {
           setErrorMsg("Google Sign-In popup was closed before completion.");
           setIsSubmitting(false);
           return;
-        } else if (err.code === "auth/unauthorized-domain") {
-          setErrorMsg("Domain unauthorized in Firebase. Add localhost / 127.0.0.1 to authorized domains in Firebase Console.");
+        }
+        if (err.message === "GOOGLE_SCRIPT_LOAD_FAILED") {
+          setErrorMsg("Could not load Google Sign-In script. Please check your internet connection.");
           setIsSubmitting(false);
           return;
-        } else if (err.message !== "FIREBASE_NOT_CONFIGURED") {
-          setErrorMsg(err.message || "Failed to authenticate with Firebase Google.");
+        }
+        if (err.message !== "GOOGLE_OAUTH_NOT_CONFIGURED") {
+          setErrorMsg(err.message || "Failed to authenticate with Google OAuth.");
           setIsSubmitting(false);
           return;
         }
       }
     }
 
-    // If Firebase config is not yet set in environment, show connection view
+    // If Google OAuth Client ID is not yet configured, open setup view
     setIsSubmitting(false);
     setCurrentView("google-picker");
   };
 
-  /** Save SaaS Firebase project keys and immediately trigger popup */
-  const handleSaveFirebaseConfigAndLogin = async () => {
-    if (!fbApiKey.trim() || !fbAuthDomain.trim()) {
-      setErrorMsg("Firebase API Key and Auth Domain are required.");
+  /** Save Google OAuth 2.0 Client ID and immediately launch Google popup */
+  const handleSaveGoogleClientIdAndLogin = async () => {
+    const trimmed = googleClientId.trim();
+    if (!trimmed || !trimmed.includes(".apps.googleusercontent.com")) {
+      setErrorMsg("Please enter a valid Google OAuth 2.0 Web Client ID (ending in .apps.googleusercontent.com).");
       return;
     }
-    const newConfig: FirebaseConfig = {
-      apiKey: fbApiKey.trim(),
-      authDomain: fbAuthDomain.trim(),
-      projectId: fbProjectId.trim() || fbAuthDomain.split(".")[0],
-    };
-    saveFirebaseConfig(newConfig);
-    setSuccessMsg("Firebase credentials saved! Connecting to Google...");
+    saveGoogleClientId(trimmed);
+    setSuccessMsg("Google OAuth Client ID saved! Opening Google Sign-In...");
     setErrorMsg("");
+    setIsSubmitting(true);
 
     try {
-      const result = await signInWithFirebaseGoogle();
-      await handleBackendGoogleAuth(result.email, result.displayName, result.idToken);
+      const result = await signInWithGoogleOAuth();
+      await handleBackendGoogleAuth(result.accessToken, result.clientId);
     } catch (err: any) {
-      setErrorMsg(err.message || "Google popup authentication failed. Check your Firebase credentials.");
+      if (err.message === "POPUP_CLOSED") {
+        setErrorMsg("Google Sign-In popup was closed before completion.");
+      } else {
+        setErrorMsg(err.message || "Google OAuth authentication failed. Check your Client ID and Authorized JavaScript Origins.");
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -250,7 +262,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/forgot-password", {
+      const res = await fetch("/api/v1/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() })
@@ -261,7 +273,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
         setIsSubmitting(false);
         return;
       }
-      setResetToken(data.reset_token || "");
+      setResetEmailSent(true);
       setSuccessMsg(data.message || `Password reset link dispatched to ${email}!`);
     } catch (err) {
       setErrorMsg("Failed to dispatch reset email.");
@@ -272,6 +284,10 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
 
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resetToken) {
+      setErrorMsg("Reset link is missing or expired. Please request a new password reset email.");
+      return;
+    }
     if (password.length < 6) {
       setErrorMsg("Password must be at least 6 characters.");
       return;
@@ -284,7 +300,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/reset-password", {
+      const res = await fetch("/api/v1/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -299,6 +315,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
         return;
       }
       setSuccessMsg("Password updated successfully! Redirecting to login...");
+      setResetToken("");
       setPassword("");
       setConfirmPassword("");
       setTimeout(() => {
@@ -408,7 +425,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
                 <label style={{ display: "flex", alignItems: "center", gap: 6, color: "#374151", cursor: "pointer" }}>
                   <input type="checkbox" defaultChecked /> Remember me
                 </label>
-                <button type="button" onClick={() => { setErrorMsg(""); setSuccessMsg(""); setCurrentView("forgot"); }} style={{ background: "none", border: "none", color: "#1565C0", fontWeight: 600, cursor: "pointer" }}>
+                <button type="button" onClick={() => { setErrorMsg(""); setSuccessMsg(""); setResetEmailSent(false); setCurrentView("forgot"); }} style={{ background: "none", border: "none", color: "#1565C0", fontWeight: 600, cursor: "pointer" }}>
                   Forgot password?
                 </button>
               </div>
@@ -423,7 +440,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
                 <div style={{ flex: 1, height: 1, background: "#E4E7EC" }} />
               </div>
 
-              {/* Real Firebase Google Sign-in Button */}
+              {/* Direct Google OAuth 2.0 Sign-in Button */}
               <button
                 type="button"
                 onClick={handleInitiateGoogleAuth}
@@ -564,7 +581,7 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
           </form>
         )}
 
-        {/* 4. REAL GOOGLE & FIREBASE AUTH VIEW (NO PRE-FILLED DUMMY ACCOUNTS) */}
+        {/* 4. DIRECT GOOGLE OAUTH 2.0 SETUP VIEW (GOOGLE IDENTITY SERVICES) */}
         {currentView === "google-picker" && (
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -585,107 +602,39 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 4 }}>Google & Firebase Authentication</h3>
-              <p style={{ fontSize: 13, color: "#667085" }}>Connect with your personal Google / Gmail account as <strong>{selectedRole}</strong></p>
+              <h3 style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 4 }}>Direct Google OAuth 2.0</h3>
+              <p style={{ fontSize: 13, color: "#667085" }}>Sign in directly with Google (no Firebase) as <strong>{selectedRole}</strong></p>
             </div>
 
-            {/* DIRECT USER GMAIL AUTHENTICATION */}
-            <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: 18, marginBottom: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#1E293B", marginBottom: 12 }}>
-                <Sparkles size={16} color="#1565C0" />
-                <span>Connect Your Gmail Account</span>
+            <div style={{ background: "#EEF4FF50", border: "1px solid #1565C030", borderRadius: 12, padding: 18 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#1565C0", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                <Globe size={15} /> Google OAuth Client ID Setup
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4, textTransform: "uppercase" }}>Your Full Name</label>
-                  <input
-                    type="text"
-                    placeholder="Enter your name"
-                    value={userGoogleName}
-                    onChange={e => setUserGoogleName(e.target.value)}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: 13, outline: "none", fontFamily: "Inter", background: "#fff" }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4, textTransform: "uppercase" }}>Your Google / Gmail ID</label>
-                  <input
-                    type="email"
-                    placeholder="your.account@gmail.com"
-                    value={userGoogleEmail}
-                    onChange={e => setUserGoogleEmail(e.target.value)}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: 13, outline: "none", fontFamily: "Inter", background: "#fff" }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={!userGoogleEmail.includes("@") || !userGoogleName.trim() || isSubmitting}
-                  onClick={() => handleBackendGoogleAuth(userGoogleEmail, userGoogleName)}
-                  style={{
-                    width: "100%",
-                    padding: "11px",
-                    background: "#1565C0",
-                    color: "#fff",
-                    borderRadius: 8,
-                    border: "none",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: (!userGoogleEmail.includes("@") || !userGoogleName.trim() || isSubmitting) ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    fontFamily: "Inter",
-                    marginTop: 4,
-                    opacity: (!userGoogleEmail.includes("@") || !userGoogleName.trim()) ? 0.6 : 1
-                  }}
-                >
-                  <Mail size={15} />
-                  {isSubmitting ? "Connecting..." : "Authenticate with My Gmail"}
-                </button>
+              <div style={{ fontSize: 12, color: "#475569", marginBottom: 12, lineHeight: 1.5 }}>
+                Paste your <strong>OAuth 2.0 Web Client ID</strong> from Google Cloud Console (with <code>http://localhost:5173</code> in Authorized JavaScript Origins). Tokens are verified server-side by VendorIQ.
               </div>
-            </div>
-
-            {/* FIREBASE SAAS LIVE POPUP CONFIGURATION SECTION */}
-            <div style={{ borderTop: "1px solid #E2E8F0", paddingTop: 14 }}>
-              {!showFbKeyConfig ? (
-                <button
-                  type="button"
-                  onClick={() => setShowFbKeyConfig(true)}
-                  style={{ width: "100%", padding: "8px 12px", background: "none", border: "1px dashed #CBD5E1", borderRadius: 8, fontSize: 12, color: "#1565C0", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "Inter" }}
-                >
-                  <KeyRound size={14} /> Configure SaaS Firebase Project Keys (Live Popup)
-                </button>
-              ) : (
-                <div style={{ background: "#EEF4FF50", border: "1px solid #1565C030", borderRadius: 10, padding: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#1565C0", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Globe size={14} /> Firebase Project Settings
-                  </div>
-                  <div style={{ fontSize: 11, color: "#64748B", marginBottom: 10 }}>
-                    Enter credentials from Firebase Console to launch the official Google popup window across all client machines.
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="VITE_FIREBASE_API_KEY (AIzaSy...)"
-                    value={fbApiKey}
-                    onChange={e => setFbApiKey(e.target.value)}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 6, border: "1px solid #CBD5E1", fontSize: 12, marginBottom: 8, outline: "none", fontFamily: "monospace", background: "#fff" }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="VITE_FIREBASE_AUTH_DOMAIN (project.firebaseapp.com)"
-                    value={fbAuthDomain}
-                    onChange={e => setFbAuthDomain(e.target.value)}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 6, border: "1px solid #CBD5E1", fontSize: 12, marginBottom: 10, outline: "none", fontFamily: "monospace", background: "#fff" }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveFirebaseConfigAndLogin}
-                    style={{ width: "100%", padding: "9px", background: "#1565C0", color: "#fff", borderRadius: 6, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "Inter" }}
-                  >
-                    Save Keys & Launch Google Popup
-                  </button>
-                </div>
-              )}
+              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4, textTransform: "uppercase" }}>
+                VITE_GOOGLE_CLIENT_ID
+              </label>
+              <input
+                type="text"
+                placeholder="1234567890-abcdefg.apps.googleusercontent.com"
+                value={googleClientId}
+                onChange={e => setGoogleClientId(e.target.value)}
+                style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: 12, marginBottom: 12, outline: "none", fontFamily: "monospace", background: "#fff" }}
+              />
+              <button
+                type="button"
+                disabled={isSubmitting || !googleClientId.trim()}
+                onClick={handleSaveGoogleClientIdAndLogin}
+                style={{ width: "100%", padding: "11px", background: "#1565C0", color: "#fff", borderRadius: 8, border: "none", fontSize: 13, fontWeight: 700, cursor: (isSubmitting || !googleClientId.trim()) ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontFamily: "Inter, sans-serif", opacity: (isSubmitting || !googleClientId.trim()) ? 0.6 : 1 }}
+              >
+                <KeyRound size={15} />
+                {isSubmitting ? "Opening Google..." : "Save Client ID & Sign In with Google"}
+              </button>
+              <div style={{ fontSize: 11, color: "#64748B", marginTop: 10, textAlign: "center" }}>
+                For permanent setup, set <code>VITE_GOOGLE_CLIENT_ID</code> in <code>frontend/.env</code>.
+              </div>
             </div>
           </div>
         )}
@@ -713,22 +662,15 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
                 {isSubmitting ? "Connecting to Gmail..." : "Send Reset Link to Gmail"}
               </button>
 
-              {/* Live Dispatch Preview Box */}
-              {resetToken && (
+              {/* Email Dispatch Confirmation (no token exposed) */}
+              {resetEmailSent && (
                 <div style={{ background: "#F0FDF4", border: "1px solid #86EFAC", borderRadius: 8, padding: 14, marginTop: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#166534", fontSize: 13, fontWeight: 700, marginBottom: 4 }}>
-                    <Mail size={16} /> Gmail Reset Dispatch Successful
+                    <Mail size={16} /> Password Reset Email Sent
                   </div>
-                  <div style={{ fontSize: 12, color: "#15803D", marginBottom: 10 }}>
-                    A cryptographic token was generated and sent to <strong>{email}</strong>.
+                  <div style={{ fontSize: 12, color: "#15803D" }}>
+                    Please check your inbox for <strong>{email}</strong> and open the reset link sent to your email to create a new password.
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => { setErrorMsg(""); setSuccessMsg(""); setCurrentView("reset"); }}
-                    style={{ width: "100%", padding: "9px 12px", background: "#166534", color: "#fff", borderRadius: 6, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-                  >
-                    Open Reset Link / Set New Password <ArrowRight size={13} />
-                  </button>
                 </div>
               )}
             </div>
@@ -750,10 +692,6 @@ export function RoleSelect({ onLoginSuccess }: RoleSelectProps) {
             <p style={{ fontSize: 13, color: "#667085", marginBottom: 20 }}>Set a strong password for your registered account</p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#374151", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>Reset Token</label>
-                <input type="text" value={resetToken} onChange={e => setResetToken(e.target.value)} required placeholder="Paste reset token" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", borderRadius: 6, border: "1px solid #E4E7EC", fontSize: 12, fontFamily: "monospace", outline: "none", background: "#F8FAFC" }} />
-              </div>
               <div>
                 <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#374151", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>New Password</label>
                 <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Min 6 characters" style={{ width: "100%", boxSizing: "border-box", padding: "10px 14px", borderRadius: 8, border: "1px solid #E4E7EC", fontSize: 14, outline: "none", fontFamily: "Inter, sans-serif" }} />

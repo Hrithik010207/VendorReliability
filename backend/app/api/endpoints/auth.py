@@ -1,6 +1,10 @@
 from datetime import timedelta, datetime
 from typing import Any
+import json
 import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
@@ -73,6 +77,85 @@ def login_json(
     }
 
 
+def _verify_google_oauth_token(
+    *,
+    id_token: str | None = None,
+    access_token: str | None = None,
+    expected_client_id: str | None = None,
+) -> dict:
+    """
+    Verify a direct Google OAuth 2.0 ID token or access token with Google's servers.
+    Returns verified {'email', 'full_name', 'avatar_url', 'google_id'}.
+    """
+    if not id_token and not access_token:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Google OAuth token. Please complete sign-in with Google.",
+        )
+
+    configured_aud = (settings.GOOGLE_CLIENT_ID or expected_client_id or "").strip()
+
+    try:
+        if id_token:
+            query = urllib.parse.urlencode({"id_token": id_token})
+            url = f"https://oauth2.googleapis.com/tokeninfo?{query}"
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                info = json.loads(resp.read().decode("utf-8"))
+
+            if configured_aud and info.get("aud") != configured_aud:
+                raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+            if str(info.get("email_verified", "")).lower() != "true":
+                raise HTTPException(status_code=401, detail="Google account email is not verified.")
+
+            email = info.get("email")
+            if not email:
+                raise HTTPException(status_code=401, detail="Google token did not include an email address.")
+
+            return {
+                "email": email,
+                "full_name": info.get("name") or email.split("@")[0],
+                "avatar_url": info.get("picture"),
+                "google_id": info.get("sub"),
+            }
+
+        # Verify access_token audience via tokeninfo when a Client ID is configured
+        if configured_aud:
+            t_query = urllib.parse.urlencode({"access_token": access_token})
+            t_url = f"https://oauth2.googleapis.com/tokeninfo?{t_query}"
+            with urllib.request.urlopen(t_url, timeout=10) as t_resp:
+                t_info = json.loads(t_resp.read().decode("utf-8"))
+            if t_info.get("aud") != configured_aud and t_info.get("azp") != configured_aud:
+                raise HTTPException(status_code=401, detail="Google access token does not match configured Client ID.")
+
+        # Fetch verified profile from Google's OpenID Connect userinfo endpoint
+        req = urllib.request.Request(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+
+        if info.get("email_verified") is not True:
+            raise HTTPException(status_code=401, detail="Google account email is not verified.")
+
+        email = info.get("email")
+        if not email:
+            raise HTTPException(status_code=401, detail="Google profile did not include an email address.")
+
+        return {
+            "email": email,
+            "full_name": info.get("name") or email.split("@")[0],
+            "avatar_url": info.get("picture"),
+            "google_id": info.get("sub"),
+        }
+    except HTTPException:
+        raise
+    except urllib.error.HTTPError:
+        raise HTTPException(status_code=401, detail="Invalid or expired Google OAuth token.")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to verify token with Google: {exc}")
+
+
 @router.post("/google-login")
 def google_login(
     *,
@@ -80,11 +163,20 @@ def google_login(
     payload: schemas.GoogleLoginRequest,
 ) -> Any:
     """
-    Authenticate or auto-register via Google Account Picker.
-    Only allows sign-in / registration under the selected role.
+    Authenticate or register via direct Google OAuth 2.0 (Google Identity Services).
+    Cryptographically verifies the Google token with Google before issuing a JWT.
     """
-    user = db.query(User).filter(User.email == payload.email).first()
-    
+    verified = _verify_google_oauth_token(
+        id_token=payload.id_token,
+        access_token=payload.access_token,
+        expected_client_id=payload.client_id,
+    )
+    verified_email = verified["email"]
+    verified_name = verified["full_name"]
+    verified_avatar = verified["avatar_url"]
+
+    user = db.query(User).filter(User.email == verified_email).first()
+
     # Map role string safely to UserRole enum
     matched_role = UserRole.VENDOR
     for r in UserRole:
@@ -93,27 +185,26 @@ def google_login(
             break
 
     if not user:
-        # Register new Google account
+        # Register new verified Google account
         random_temp_pass = secrets.token_urlsafe(16)
         user = User(
-            email=payload.email,
+            email=verified_email,
             hashed_password=security.get_password_hash(random_temp_pass),
-            full_name=payload.full_name,
+            full_name=verified_name,
             role=matched_role,
-            profile_picture_url=payload.avatar_url,
+            profile_picture_url=verified_avatar,
             is_active=True,
             employee_id=f"EMP-G-{secrets.randbelow(8999) + 1000}" if matched_role != UserRole.VENDOR else None,
-            company_name=payload.full_name if matched_role == UserRole.VENDOR else None
+            company_name=verified_name if matched_role == UserRole.VENDOR else None
         )
         db.add(user)
         db.commit()
         db.refresh(user)
     else:
-        # Ensure role matches or allow user if active
         if not user.is_active:
             raise HTTPException(status_code=403, detail="Your account has been deactivated.")
-        if payload.avatar_url and not user.profile_picture_url:
-            user.profile_picture_url = payload.avatar_url
+        if verified_avatar and user.profile_picture_url != verified_avatar:
+            user.profile_picture_url = verified_avatar
             db.commit()
 
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -232,7 +323,6 @@ def forgot_password(
     
     return {
         "message": f"Password reset link sent to {user.email}",
-        "reset_token": token,
         "expires_in": "1 hour",
         "email_dispatched": True,
         "mail_id": mail_entry.get("id"),

@@ -276,7 +276,7 @@ class NotificationSimulatorService {
 
     // If an email target is specified, dispatch through backend email service
     const targetEmail = recipientEmail || `${this._activeRole.toLowerCase().replace(/\s+/g, '')}@vendor-iq.com`;
-    fetch('http://127.0.0.1:8000/api/v1/procurement/notify-event', {
+    fetch('/api/v1/procurement/notify-event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

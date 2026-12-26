@@ -52,8 +52,7 @@ class LoginJSONRequest(BaseModel):
     role: Optional[str] = None
 
 class GoogleLoginRequest(BaseModel):
-    email: EmailStr
-    full_name: str
     role: str
-    google_id: Optional[str] = None
-    avatar_url: Optional[str] = None
+    access_token: Optional[str] = None
+    id_token: Optional[str] = None
+    client_id: Optional[str] = None

@@ -33,7 +33,7 @@ export interface AIFeedbackPayload {
   note?: string;
 }
 
-const API_BASE = "http://127.0.0.1:8000/api/v1/ai";
+const API_BASE = "/api/v1/ai";
 
 export const aiService = {
   async getModels(): Promise<AIModel[]> {

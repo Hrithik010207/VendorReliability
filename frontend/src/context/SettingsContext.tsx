@@ -43,7 +43,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // Sync settings with backend on mount
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/v1/settings/")
+    fetch("/api/v1/settings/")
       .then(res => res.json())
       .then(data => {
         if (data && data.org_name) {
@@ -68,7 +68,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setSettings(updated);
     try {
       localStorage.setItem("vendor_iq_settings", JSON.stringify(updated));
-      await fetch("http://127.0.0.1:8000/api/v1/settings/", {
+      await fetch("/api/v1/settings/", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
